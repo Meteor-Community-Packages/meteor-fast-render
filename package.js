@@ -7,7 +7,7 @@ Package.describe({
 });
 
 Npm.depends({
-  'cookie-parser': '1.4.6',
+  'cookie-parser': '1.4.7',
 });
 
 Package.onUse(function (api) {

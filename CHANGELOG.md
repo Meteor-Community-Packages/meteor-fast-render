@@ -3,6 +3,7 @@
 ## 5.0.1
 
 - Updated `cookie-parser` from 1.4.6 to 1.4.7.
+- Updated development dependencies: `@babel/runtime`, `meteor-node-stubs`, and `postcss`.
 
 ## 5.0.0
 

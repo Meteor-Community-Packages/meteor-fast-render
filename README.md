@@ -78,7 +78,7 @@ On the server:
 ```js
 FastRender.onPageLoad(sink => {
  sink.renderIntoElementById('app', renderToString(<App />))
-})
+});
 ```
 
 On the client:
@@ -87,8 +87,30 @@ On the client:
 FastRender.onPageLoad(async sink => {
  const App = (await import('/imports/components/App/App')).default
  ReactDOM.hydrate(<App />, document.getElementById('app'))
-})
+});
 ```
+
+### `FastRender.onPageLoadWithoutSink(callback)`
+
+`onPageLoad` builds on Meteor's `server-render` **sink**, which renders your app into an
+existing boilerplate HTML document. Some SSR setups instead render the **entire** `<html>`
+document themselves and take over the HTTP response — for example, streaming a full React 19
+document with `renderToPipeableStream`. For those, use `onPageLoadWithoutSink`:
+
+```js
+FastRender.onPageLoadWithoutSink(async (request, data, arch, response) => {
+  // `request` / `response` are the raw Node req/res. You own the response: render your whole
+  // document and call `response.end(html)` yourself. Any `Meteor.subscribe` made while
+  // rendering is captured into the FastRender context and merged into the inject-data payload,
+  // just like `onPageLoad`.
+});
+```
+
+The callback runs inside a FastRender context, so subscription data collected during your
+render is serialized for the client to hydrate. Because the callback ends the response itself,
+call `WebAppInternals.disableBoilerplateResponse()` once at setup so webapp doesn't also try to
+send the default boilerplate. This is the entry point used by
+[`communitypackages:react-router-ssr`](https://packosphere.com/communitypackages/react-router-ssr).
 
 **Let's talk about hydration:** This is a great opportunity to make fast server-side rendered applications. Your HTML output can be rendered in a stream to the client, and the JS is only loaded and parsed once the HTML has been fully rendered. The data added by this method would not slow down the initial load time (when using streams). By injecting all of the necessary data after the HTML, the page can be rendered by the server and loaded on the client very quickly, and then the client can hydrate the DOM as soon as the JS payload loads, without then waiting for the data to load. Keep an eye on Meteor's support for `renderToNodeStream`.
 
@@ -129,14 +151,14 @@ If you want to use Fast Render in these cases, you'll need to map subscriptions 
 
 ### FastRender.route(callback)
 
-This declares server side routes using a URL pattern similar to Iron Router's. The callback runs in a context very similar to Meteor and you can use any Meteor APIs inside it (it runs on a Fiber). Inside, you can subscribe to publications using `this.subscribe`.
+This declares server side routes using a URL pattern similar to Iron Router's. The callback runs in a context very similar to Meteor and you can use any Meteor APIs inside it. Inside, you can subscribe to publications using `this.subscribe`.
 
 Use it like this:
 
 ```js
-FastRender.route('/leaderboard/:date', function(params) {
- this.subscribe('leaderboard', params.date)
-})
+FastRender.route('/leaderboard/:date', async function(params) {
+ await this.subscribe('leaderboard', params.date)
+});
 ```
 
 ### FastRender.onAllRoutes(callback)
@@ -146,9 +168,9 @@ This is very similar to `FastRender.route`, but lets you register a callback whi
 Use it like this:
 
 ```js
-FastRender.onAllRoutes(function(path) {
- this.subscribe('currentUser')
-})
+FastRender.onAllRoutes(async function(path) {
+ await this.subscribe('currentUser')
+});
 ```
 
 ## Security
@@ -219,13 +241,13 @@ Sometimes, you need to test whether Fast Render is working or not. You can do th
 You can block the DDP connection and check whether the page was fast rendered or not. Once blocked, no DDP messages will be accepted. To block, apply following command in the browser console:
 
 ```js
-FastRender.debugger.blockDDP()
+FastRender.debugger.blockDDP();
 ```
 
 You can unblock it with:
 
 ```js
-FastRender.debugger.unblockDDP()
+FastRender.debugger.unblockDDP();
 ```
 
 ### Get Payload
@@ -233,7 +255,7 @@ FastRender.debugger.unblockDDP()
 With the following command you can inspect the data that comes on a Fast Render page load:
 
 ```js
-FastRender.debugger.getPayload()
+FastRender.debugger.getPayload();
 ```
 
 It will be in this format:
@@ -265,13 +287,13 @@ It will be in this format:
 You can also use a command to disable Fast Render:
 
 ```js
-FastRender.debugger.disableFR()
+FastRender.debugger.disableFR();
 ```
 
 Re-enable it with:
 
 ```js
-FastRender.debugger.enableFR()
+FastRender.debugger.enableFR();
 ```
 
 ### Logs
